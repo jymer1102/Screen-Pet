@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="pet-page">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -9,19 +9,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Screen Pet">
     
-    <link rel="apple-touch-icon" href="https://i.imgur.com/w9w8wXG.png">
-    <link rel="icon" type="image/png" href="https://i.imgur.com/w9w8wXG.png">
+    <link rel="apple-touch-icon" href="favicon.png">
+    <link rel="icon" type="image/png" href="favicon.png">
 
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <div id="pet">
-        <div class="eye left">
-            <div class="pupil"></div>
-        </div>
-        <div class="eye right">
-            <div class="pupil"></div>
+    <!-- #pet is the moving anchor; .body is the blob you can poke, chase and pick up -->
+    <div id="pet" role="img" aria-label="Screen Pet">
+        <div class="body">
+            <div class="eye left">
+                <div class="pupil"></div>
+            </div>
+            <div class="eye right">
+                <div class="pupil"></div>
+            </div>
         </div>
     </div>
 
