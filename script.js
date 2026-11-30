@@ -3,6 +3,7 @@
    - Runs from your cursor / finger when you chase it
    - Gets cornered against the edges of the screen ("trapped")
    - Can be picked up (drag) and thrown, and poked (click / tap)
+   - Wanders around aimlessly, and gets dizzy (spinning eyes) when it hits a wall hard
    While it is chased, trapped, held or poked it turns the darker blue
    (--accent-dark in style.css).
    ========================================================================== */
@@ -22,9 +23,12 @@
         chasedLinger: 350,          // ms the chased look stays after you back off
         pokeTime: 450,              // ms the poked look lasts
         pokeKick: 220,              // px/s shove away from where you poked
-        wander: true,               // stroll around when nobody is bothering it
-        wanderEvery: [2500, 7000],  // ms between strolls
-        wanderSpeed: 110,           // px/s
+        wander: true,               // drift around aimlessly when nobody is bothering it
+        wanderSpeed: 95,            // px/s, average drifting speed
+        wanderTurn: 0.9,            // rad/s, how sharply it curves while drifting
+        dizzySpeed: 320,            // px/s: hitting a wall faster than this makes it dizzy
+        dizzyTime: 1300,            // ms the eyes spin
+        dizzySpin: 1.8,             // eye revolutions per second
         blinkEvery: [2000, 6000],   // ms between blinks
     };
 
@@ -58,13 +62,17 @@
 
     let chasedUntil = 0;
     let pokedUntil = 0;
+    let dizzyUntil = 0;
     let pinnedFor = 0;
     let trapped = false;
 
     const fleeDir = { x: 1, y: 0 };     // last "away from the cursor" direction
 
-    let wanderTarget = null;
-    let nextWander = performance.now() + rand(...CONFIG.wanderEvery);
+    // Aimless wandering: a heading that slowly curls around, plus a changing pace
+    let wanderAngle = rand(0, Math.PI * 2);
+    let wanderSpin = 0, wanderSpinTarget = 0;
+    let wanderPace = 1, wanderPaceTarget = 1;
+    let nextWanderChange = 0;
 
     const look = pupils.map(() => ({ x: 0, y: 0 }));   // current pupil offsets
 
@@ -116,7 +124,6 @@
 
         vx = vy = 0;
         heldVx = heldVy = 0;
-        wanderTarget = null;
         trapped = false;
         pinnedFor = 0;
 
@@ -206,37 +213,49 @@
                 ay = (dy / dist) * CONFIG.fleeAccel * urgency;
                 fleeing = true;
                 chasedUntil = now + CONFIG.chasedLinger;
-                wanderTarget = null;
+                wanderAngle = Math.atan2(ay, ax);      // carry on in the direction it ran
             }
         }
 
         vx += ax * dt;
         vy += ay * dt;
 
-        // Friction
-        const damp = Math.exp(-CONFIG.damping * dt);
-        vx *= damp;
-        vy *= damp;
+        const wandering = !fleeing && CONFIG.wander && !reduceMotion.matches;
 
-        // Stroll around when left alone
-        if (!fleeing && CONFIG.wander && !reduceMotion.matches) {
-            if (!wanderTarget && now > nextWander) {
-                wanderTarget = { x: rand(R, Math.max(R, W - R)), y: rand(R, Math.max(R, H - R)) };
+        if (!wandering) {
+            // Friction
+            const damp = Math.exp(-CONFIG.damping * dt);
+            vx *= damp;
+            vy *= damp;
+        } else {
+            // Drift around aimlessly: the heading curls left and right at random
+            if (now > nextWanderChange) {
+                wanderSpinTarget = rand(-1, 1) * CONFIG.wanderTurn;
+                wanderPaceTarget = rand(0.5, 1.4);
+                nextWanderChange = now + rand(600, 2200);
             }
-            if (wanderTarget) {
-                const dx = wanderTarget.x - x;
-                const dy = wanderTarget.y - y;
-                const d = Math.hypot(dx, dy);
-                if (d < 12) {
-                    wanderTarget = null;
-                    nextWander = now + rand(...CONFIG.wanderEvery);
-                } else {
-                    const speed = Math.min(CONFIG.wanderSpeed, d * 2);
-                    const k = 1 - Math.exp(-dt * 3);
-                    vx += ((dx / d) * speed - vx) * k;
-                    vy += ((dy / d) * speed - vy) * k;
-                }
+            wanderSpin += (wanderSpinTarget - wanderSpin) * (1 - Math.exp(-dt * 1.5));
+            wanderPace += (wanderPaceTarget - wanderPace) * (1 - Math.exp(-dt * 1.2));
+            wanderAngle += wanderSpin * dt;
+
+            // Curve away from the screen edges before reaching them
+            const margin = R + 70;
+            let px = 0, py = 0;
+            if (x < R + margin)         px += 1 - (x - R) / margin;
+            if (x > W - R - margin)     px -= 1 - (W - R - x) / margin;
+            if (y < R + margin)         py += 1 - (y - R) / margin;
+            if (y > H - R - margin)     py -= 1 - (H - R - y) / margin;
+            const push = Math.hypot(px, py);
+            if (push > 0.001) {
+                const want = Math.atan2(py, px);
+                const diff = Math.atan2(Math.sin(want - wanderAngle), Math.cos(want - wanderAngle));
+                wanderAngle += diff * (1 - Math.exp(-dt * 4 * Math.min(1, push * 1.5)));
             }
+
+            const speed = CONFIG.wanderSpeed * wanderPace;
+            const k = 1 - Math.exp(-dt * 2.5);
+            vx += (Math.cos(wanderAngle) * speed - vx) * k;
+            vy += (Math.sin(wanderAngle) * speed - vy) * k;
         }
 
         const sp = Math.hypot(vx, vy);
@@ -252,15 +271,22 @@
         let ny = y + vy * dt;
         const restitution = fleeing ? 0 : CONFIG.bounce;   // a pet running into a wall stops against it
 
+        let hitSpeed = 0;
         if (nx < minX || nx > maxX) {
+            hitSpeed = Math.max(hitSpeed, Math.abs(vx));
             squashHit(Math.abs(vx), true);
             nx = clamp(nx, minX, maxX);
             vx = -vx * restitution;
         }
         if (ny < minY || ny > maxY) {
+            hitSpeed = Math.max(hitSpeed, Math.abs(vy));
             squashHit(Math.abs(vy), false);
             ny = clamp(ny, minY, maxY);
             vy = -vy * restitution;
+        }
+        // Slammed into a wall: dizzy, eyes spin
+        if (hitSpeed > CONFIG.dizzySpeed && !reduceMotion.matches) {
+            dizzyUntil = now + CONFIG.dizzyTime;
         }
         x = nx;
         y = ny;
@@ -290,6 +316,7 @@
     function render(dt, now) {
         const poked = now < pokedUntil;
         const chased = !held && now < chasedUntil;
+        const dizzy = !held && now < dizzyUntil;
 
         // Read layout first, then write
         const eyeRects = eyes.map((eye) => eye.getBoundingClientRect());
@@ -316,6 +343,7 @@
         pet.classList.toggle('is-poked', poked);
         pet.classList.toggle('is-chased', chased);
         pet.classList.toggle('is-trapped', trapped);
+        pet.classList.toggle('is-dizzy', dizzy);
 
         // Eyes follow the cursor; with no cursor they look where the pet is heading
         let target = null;
@@ -330,7 +358,13 @@
         pupils.forEach((pupil, i) => {
             const r = eyeRects[i];
             let tx = 0, ty = 0;
-            if (target) {
+            if (dizzy) {
+                // Pupils run in a circle; the swirl calms down over the last moment
+                const angle = (now / 1000) * CONFIG.dizzySpin * Math.PI * 2;
+                const fade = Math.min(1, (dizzyUntil - now) / 250);
+                tx = Math.cos(angle) * size * 0.045 * fade;
+                ty = Math.sin(angle) * size * 0.045 * fade;
+            } else if (target) {
                 const cx = r.left + r.width / 2;
                 const cy = r.top + r.height / 2;
                 const angle = Math.atan2(target.y - cy, target.x - cx);
