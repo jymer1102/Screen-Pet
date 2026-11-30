@@ -100,10 +100,6 @@ p, h1, h2, h3, h4, h5, h6, li, blockquote {
     cursor: url('cursor/pointer.cur'), pointer;
 }
 
-#pet.is-held .body {
-    cursor: url('cursor/move.cur'), move;
-}
-
 /* --------------------------------------------------------------------------
    The blob itself: same circle and same blue, now with soft 3D shading.
    The shading is semi-transparent white/black laid over --pet-color, so the
