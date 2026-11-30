@@ -4,27 +4,47 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Screen Pet</title>
-    
+    <meta name="description" content="A fun, interactive virtual companion that lives directly inside your browser window.">
+
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Screen Pet">
-    
+
     <link rel="apple-touch-icon" href="favicon.png">
     <link rel="icon" type="image/png" href="favicon.png">
+
+    <!-- Social cards (Open Graph / Twitter) all use favicon.png -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Screen Pet">
+    <meta property="og:title" content="Screen Pet">
+    <meta property="og:description" content="A fun, interactive virtual companion that lives directly inside your browser window.">
+    <meta property="og:url" content="https://screen-pet.jymer1102.com/">
+    <meta property="og:image" content="https://screen-pet.jymer1102.com/favicon.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Screen Pet">
+    <meta name="twitter:description" content="A fun, interactive virtual companion that lives directly inside your browser window.">
+    <meta name="twitter:image" content="https://screen-pet.jymer1102.com/favicon.png">
 
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <!-- #pet is the moving anchor; .body is the blob you can poke, chase and pick up -->
+    <!-- #pet is the moving anchor; .body is the thing you can poke, chase and pick up.
+         .shape is the visible blob; ears, cheeks and mouth are just decoration on it. -->
     <div id="pet" role="img" aria-label="Screen Pet">
         <div class="body">
+            <span class="ear left"></span>
+            <span class="ear right"></span>
+            <div class="shape"></div>
+            <span class="cheek left"></span>
+            <span class="cheek right"></span>
             <div class="eye left">
                 <div class="pupil"></div>
             </div>
             <div class="eye right">
                 <div class="pupil"></div>
             </div>
+            <span class="mouth"></span>
         </div>
     </div>
 
