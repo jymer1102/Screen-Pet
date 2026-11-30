@@ -93,12 +93,7 @@ p, h1, h2, h3, h4, h5, h6, li, blockquote {
     display: flex;
     justify-content: center;
     align-items: center;
-    border-radius: 50%;
-    background-color: var(--pet-color);
-    box-shadow:
-        0 8px 16px rgba(0, 0, 0, 0.3),
-        0 0 48px color-mix(in srgb, var(--pet-color) 28%, transparent);
-    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    padding-bottom: 12%;            /* nudges the eyes up so there is room for a mouth */
     pointer-events: auto;
     touch-action: none;
     -webkit-touch-callout: none;
@@ -108,6 +103,114 @@ p, h1, h2, h3, h4, h5, h6, li, blockquote {
 #pet.is-held .body {
     cursor: url('cursor/move.cur'), move;
 }
+
+/* --------------------------------------------------------------------------
+   The blob itself: same circle and same blue, now with soft 3D shading.
+   The shading is semi-transparent white/black laid over --pet-color, so the
+   darker "bothered" color and --accent still work exactly as before.
+   -------------------------------------------------------------------------- */
+#pet .shape {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: var(--pet-color);
+    background-image:
+        radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 42%),
+        radial-gradient(circle at 72% 90%, rgba(0, 0, 0, 0.30), rgba(0, 0, 0, 0) 58%);
+    box-shadow:
+        inset 0 calc(var(--pet-size) * -0.05) calc(var(--pet-size) * 0.1) rgba(0, 0, 0, 0.2),
+        inset 0 calc(var(--pet-size) * 0.025) calc(var(--pet-size) * 0.05) rgba(255, 255, 255, 0.22),
+        0 8px 16px rgba(0, 0, 0, 0.3),
+        0 0 48px color-mix(in srgb, var(--pet-color) 28%, transparent);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Little glint */
+#pet .shape::after {
+    content: '';
+    position: absolute;
+    top: 9%;
+    left: 19%;
+    width: 22%;
+    height: 12%;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    rotate: -32deg;
+    filter: blur(1.5px);
+}
+
+/* --------------------------------------------------------------------------
+   Ears (sit behind the blob; the tips poke out the top)
+   -------------------------------------------------------------------------- */
+.ear {
+    position: absolute;
+    top: -5%;
+    width: 27%;
+    height: 31%;
+    z-index: -1;
+    border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%;
+    background-color: var(--pet-color);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(0, 0, 0, 0.18));
+    transform-origin: 50% 85%;
+    transition: background-color 0.2s ease, translate 0.2s ease, scale 0.2s ease;
+}
+
+.ear::after {
+    content: '';
+    position: absolute;
+    inset: 22% 24% 12%;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--pet-color) 55%, white);
+    opacity: 0.6;
+}
+
+.ear.left {
+    left: 11%;
+    rotate: -14deg;
+    animation: ear-twitch-left 7s ease-in-out infinite;
+}
+
+.ear.right {
+    right: 11%;
+    rotate: 14deg;
+    animation: ear-twitch-right 7s ease-in-out 2.3s infinite;
+}
+
+@keyframes ear-twitch-left {
+    0%, 86%, 100% { rotate: -14deg; }
+    90%           { rotate: -28deg; }
+    94%           { rotate: -8deg; }
+}
+
+@keyframes ear-twitch-right {
+    0%, 86%, 100% { rotate: 14deg; }
+    90%           { rotate: 28deg; }
+    94%           { rotate: 8deg; }
+}
+
+/* Ears pin back when it is scared or being carried */
+#pet.is-chased .ear,
+#pet.is-trapped .ear,
+#pet.is-held .ear {
+    translate: 0 22%;
+    scale: 1 0.82;
+}
+
+/* --------------------------------------------------------------------------
+   Face
+   -------------------------------------------------------------------------- */
+.cheek {
+    position: absolute;
+    top: 57%;
+    width: 17%;
+    height: 10%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(255, 150, 185, 0.55), rgba(255, 150, 185, 0) 70%);
+    pointer-events: none;
+}
+
+.cheek.left  { left: 13%; }
+.cheek.right { right: 13%; }
 
 /* Eyes */
 .eye {
@@ -133,11 +236,40 @@ p, h1, h2, h3, h4, h5, h6, li, blockquote {
     transition: width 0.15s ease, height 0.15s ease;   /* position is set by script.js every frame */
 }
 
+/* Shine in each pupil (moves with it) */
+.pupil::after {
+    content: '';
+    position: absolute;
+    top: 14%;
+    left: 18%;
+    width: 34%;
+    height: 34%;
+    border-radius: 50%;
+    background: #fff;
+}
+
 .eye.blink {
     height: 2px;
 }
 
-/* Wide, startled eyes while it is being chased or cornered */
+/* Mouth: a small smile that changes with its mood */
+.mouth {
+    --mouth-ink: rgba(10, 20, 35, 0.8);
+    position: absolute;
+    left: 50%;
+    top: 63%;
+    translate: -50% 0;
+    box-sizing: border-box;
+    width: 15%;
+    height: 7%;
+    border-bottom: calc(var(--pet-size) * 0.02) solid var(--mouth-ink);
+    border-radius: 0 0 999px 999px;
+    background-color: transparent;
+    pointer-events: none;
+    transition: width 0.15s ease, height 0.15s ease, border-radius 0.15s ease, background-color 0.15s ease;
+}
+
+/* Wide, startled eyes and a little "o" while it is being chased or cornered */
 #pet.is-chased .eye,
 #pet.is-trapped .eye,
 #pet.is-held .eye {
@@ -151,10 +283,26 @@ p, h1, h2, h3, h4, h5, h6, li, blockquote {
     height: calc(var(--pupil) * 0.72);
 }
 
+#pet.is-chased .mouth,
+#pet.is-trapped .mouth,
+#pet.is-held .mouth {
+    width: 9%;
+    height: 11%;
+    border-radius: 50%;
+    background-color: var(--mouth-ink);
+}
+
 /* Squeezed shut when poked */
 #pet.is-poked .eye {
     height: 3px;
     transform: none;
+}
+
+#pet.is-poked .mouth {
+    width: 10%;
+    height: 0;
+    border-radius: 0;
+    background-color: transparent;
 }
 
 /* Cornered: trembling */
@@ -171,6 +319,11 @@ p, h1, h2, h3, h4, h5, h6, li, blockquote {
 
 @media (prefers-reduced-motion: reduce) {
     #pet.is-trapped .body {
+        animation: none;
+    }
+
+    .ear.left,
+    .ear.right {
         animation: none;
     }
 }
