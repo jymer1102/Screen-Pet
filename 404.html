@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!--
+  404 page for Screen Pet.
+  - Keep it as 404.html in the site root (GitHub Pages serves it automatically for missing pages).
+  - The accent color and page background are NOT set here. They come from the top of /style.css,
+    so there is one place to edit them for the whole site.
+  - It loads /style.css with a root-relative path so it works from any missing URL
+    (e.g. /nope/nothing-here). Serve it from the site root.
+-->
+
+<!-- Theme is chosen before first paint so there is no flash.
+     Always dark (#0a0a0c, like the rest of the site) unless a saved 'light' choice exists.
+     To follow the visitor's system setting again, add back a prefers-color-scheme check here. -->
+<script>
+(function () {
+  var theme = 'dark';
+  try {
+    var stored = localStorage.getItem('theme');
+    if (stored === 'light' || stored === 'dark') {
+      theme = stored;
+    }
+  } catch (e) {}
+  document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Page Not Found</title>
+<meta name="description" content="Page not found.">
+<meta name="robots" content="noindex, follow">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<link rel="icon" type="image/png" href="https://i.imgur.com/w9w8wXG.png">
+
+<!-- Accent color, background and custom cursors live here -->
+<link rel="stylesheet" href="/style.css">
+
+<style>
+/* --------------------------------------------------------------------------
+  Design tokens
+  -------------------------------------------------------------------------- */
+:root {
+  /* Surfaces (--bg and --accent* are defined at the top of /style.css) */
+  --bg-card-from: #131318;
+  --bg-card-to: #17171d;
+  --border: rgba(255, 255, 255, 0.07);
+
+  --border-hover: var(--accent);
+
+  /* Text */
+  --text-1: #f7f7f7;
+  --text-2: #a3a3ac;
+  --text-3: #6c6c75;
+
+  /* Type */
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Layout */
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --ease: cubic-bezier(0.22, 0.8, 0.28, 1);
+  --gutter: clamp(18px, 2vw + 10px, 40px);
+}
+
+:root[data-theme="light"] {
+  --bg: #f4f5f8;
+  --bg-card-from: #ffffff;
+  --bg-card-to: #edeff3;
+  --border: rgba(10, 10, 12, 0.09);
+  --text-1: #15151a;
+  --text-2: #46464f;
+  --text-3: #74747d;
+}
+
+/* --------------------------------------------------------------------------
+  Reset & base
+  -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  position: relative;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 15% 0%, var(--accent-tint-1), transparent 40%),
+    radial-gradient(circle at 85% 20%, var(--accent-tint-2), transparent 35%);
+  background-attachment: fixed;
+  color: var(--text-1);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: var(--accent);
+  color: #0a0a0c;
+  text-shadow: none;
+}
+
+::-moz-selection {
+  background: var(--accent);
+  color: #0a0a0c;
+  text-shadow: none;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* --------------------------------------------------------------------------
+  Layout: everything is centered on screen
+  -------------------------------------------------------------------------- */
+.error-page {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 3vw + 12px, 48px);
+  padding: clamp(40px, 5vw + 20px, 90px) var(--gutter);
+}
+
+/* --------------------------------------------------------------------------
+  Heading
+  -------------------------------------------------------------------------- */
+.error-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: fade-up 0.9s var(--ease) backwards;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent-bright);
+  letter-spacing: 0.02em;
+  margin-bottom: 14px;
+}
+
+.eyebrow::before {
+  content: '//';
+  color: var(--text-3);
+}
+
+.glow-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  margin-bottom: 14px;
+  background: linear-gradient(120deg, #ffffff 0%, #ffffff 45%, var(--accent-bright) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  word-break: break-word;
+}
+
+:root[data-theme="light"] .glow-text {
+  background: linear-gradient(120deg, #0a0a0c 0%, #0a0a0c 45%, var(--accent-bright) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.subtitle {
+  color: var(--text-2);
+  font-size: 1.05rem;
+}
+
+/* --------------------------------------------------------------------------
+  Card (with cursor-following glow + 3D tilt)
+  -------------------------------------------------------------------------- */
+.error-card {
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+  background: linear-gradient(160deg, var(--bg-card-from), var(--bg-card-to));
+  border-radius: var(--radius-lg);
+  padding: clamp(30px, 2.8vw + 14px, 52px) clamp(26px, 2.2vw + 14px, 46px);
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+  will-change: transform;
+  transform-style: preserve-3d;
+  animation: fade-up 0.8s var(--ease) 0.15s backwards;
+}
+
+.error-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--accent-bright);
+  margin-bottom: 14px;
+}
+
+.error-card p {
+  color: var(--text-2);
+  line-height: 1.7;
+  font-size: 0.98rem;
+  margin-bottom: 28px;
+}
+
+/* Cursor-following glow + lit border on hover */
+.js-interactive-container {
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+  border: 1px solid var(--border);
+  transition: border-color 0.35s var(--ease), box-shadow 0.35s var(--ease);
+}
+
+.js-interactive-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 50%), var(--accent-glow), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.35s var(--ease);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.js-interactive-container:hover::before,
+.js-interactive-container:active::before,
+.js-interactive-container:focus-within::before {
+  opacity: 1;
+}
+
+.js-interactive-container:hover,
+.js-interactive-container:active,
+.js-interactive-container:focus-within {
+  border-color: var(--border-hover) !important;
+  box-shadow: 0 0 25px var(--accent-glow);
+}
+
+.js-interactive-container > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* --------------------------------------------------------------------------
+  Button (the return link)
+  -------------------------------------------------------------------------- */
+.submit-btn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 12px 32px;
+  background: linear-gradient(160deg, var(--bg-card-from), var(--bg-card-to));
+  color: var(--text-1);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: transform 0.35s var(--ease), border-color 0.35s var(--ease), box-shadow 0.35s var(--ease), color 0.35s var(--ease);
+}
+
+.submit-btn:hover {
+  border-color: var(--border-hover);
+  color: var(--accent-bright);
+  box-shadow: 0 16px 40px var(--accent-soft);
+  transform: translateY(-4px);
+}
+
+/* --------------------------------------------------------------------------
+  Entrance animation
+  -------------------------------------------------------------------------- */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<main class="error-page">
+
+  <header class="error-header">
+    <p class="eyebrow">system error</p>
+    <h1 class="glow-text">404</h1>
+    <p class="subtitle">Looks like this page got lost in the void.</p>
+  </header>
+
+  <div class="error-card js-interactive-container">
+    <h3>Path Diverted</h3>
+    <p>The link you clicked might be broken, or the page may have been removed. Let's get you back to home.</p>
+    <a href="/" class="submit-btn">Return to Home</a>
+  </div>
+
+</main>
+
+<script>
+/* Cursor-following glow on the card */
+(function () {
+  function attachGlow(container) {
+    function update(x, y) {
+      var rect = container.getBoundingClientRect();
+      container.style.setProperty('--mx', (x - rect.left) + 'px');
+      container.style.setProperty('--my', (y - rect.top) + 'px');
+    }
+    container.addEventListener('mousemove', function (e) { update(e.clientX, e.clientY); });
+    container.addEventListener('pointerdown', function (e) { update(e.clientX, e.clientY); });
+    container.addEventListener('touchmove', function (e) {
+      var t = e.touches[0];
+      if (t) update(t.clientX, t.clientY);
+    }, { passive: true });
+  }
+  document.querySelectorAll('.js-interactive-container').forEach(attachGlow);
+})();
+
+/* 3D tilt: the card leans toward the cursor or finger, and leans with scroll speed */
+(function () {
+  'use strict';
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var SELECTOR = '.error-card';
+  var MAX_TILT = 13;          // pointer tilt, degrees
+  var LIFT_PX = 12;           // max translateZ on pointer tilt
+  var PERSPECTIVE = 900;      // px
+  var SNAP_EASE = '0.55s cubic-bezier(0.22, 0.8, 0.28, 1)';
+  var MOVE_EASE = '0.10s ease-out';
+  var SCROLL_MAX_TILT = 14;
+  var SCROLL_MAX_VEL = 1800;
+  var SCROLL_DECAY = 0.88;
+
+  var cards = [];
+  var lastScrollY = window.scrollY;
+  var lastTime = performance.now();
+  var scrollVel = 0;
+
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function applyTransform(card, rx, ry, rz, lift) {
+    card.el.style.transition = 'transform ' + MOVE_EASE + ', box-shadow ' + MOVE_EASE;
+    card.el.style.transform =
+      'perspective(' + PERSPECTIVE + 'px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg) rotateZ(' + rz + 'deg) translateZ(' + lift + 'px)';
+    card.el.style.boxShadow =
+      '0 ' + (14 + lift) + 'px ' + (36 + lift * 2) + 'px -16px rgba(0,0,0,' + (0.35 + lift * 0.016) + ')';
+  }
+
+  function snapReset(card) {
+    card.el.style.transition = 'transform ' + SNAP_EASE + ', box-shadow ' + SNAP_EASE;
+    card.el.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) translateZ(0px)';
+    card.el.style.boxShadow = '';
+
+    clearTimeout(card.resetTimer);
+    card.resetTimer = setTimeout(function () {
+      if (!card.pointerActive && Math.abs(card.scrollTilt) < 0.05) {
+        card.el.style.transition = '';
+        card.el.style.transform = '';
+      }
+    }, 600);
+  }
+
+  function pointerTilt(card, clientX, clientY) {
+    var rect = card.el.getBoundingClientRect();
+    var nx = ((clientX - rect.left) / rect.width - 0.5) * 2;
+    var ny = ((clientY - rect.top) / rect.height - 0.5) * 2;
+    var rx = -ny * MAX_TILT;
+    var ry = nx * MAX_TILT;
+    var lift = LIFT_PX * Math.min(Math.sqrt(nx * nx + ny * ny), 1);
+    applyTransform(card, rx + card.scrollTilt * 0.4, ry, 0, lift);
+  }
+
+  function tick(now) {
+    var dt = Math.max(now - lastTime, 1);
+    lastTime = now;
+    var sy = window.scrollY;
+    var rawV = (sy - lastScrollY) / dt * 1000;
+    lastScrollY = sy;
+    scrollVel = scrollVel * 0.7 + rawV * 0.3;
+    var tiltAngle = clamp(scrollVel / SCROLL_MAX_VEL, -1, 1) * SCROLL_MAX_TILT;
+
+    cards.forEach(function (card) {
+      if (!card.readyForTilt) return;
+
+      if (Math.abs(tiltAngle) < 0.3) {
+        card.scrollTilt *= SCROLL_DECAY;
+        if (Math.abs(card.scrollTilt) < 0.05) card.scrollTilt = 0;
+      } else {
+        var rect = card.el.getBoundingClientRect();
+        if (rect.bottom > 0 && rect.top < window.innerHeight) {
+          var centre = (rect.top + rect.bottom) / 2 / window.innerHeight;
+          var weight = 1 - Math.abs(centre - 0.5) * 1.4;
+          card.scrollTilt = tiltAngle * Math.max(weight, 0.15);
+        }
+      }
+
+      if (!card.pointerActive) {
+        if (Math.abs(card.scrollTilt) > 0.05) {
+          applyTransform(card, card.scrollTilt, 0, 0, Math.abs(card.scrollTilt) * 0.5);
+          card.needsSnap = true;
+        } else if (card.needsSnap) {
+          card.needsSnap = false;
+          snapReset(card);
+        }
+      } else {
+        card.needsSnap = true;
+      }
+    });
+
+    requestAnimationFrame(tick);
+  }
+
+  function attachCard(el) {
+    var card = { el: el, pointerActive: false, scrollTilt: 0, readyForTilt: false, needsSnap: false, resetTimer: null };
+    cards.push(card);
+
+    /* Wait for the entrance animation to finish before the tilt takes over the transform */
+    var enable = function () { card.readyForTilt = true; };
+    el.addEventListener('animationend', enable, { once: true });
+    setTimeout(enable, 1200);
+
+    el.addEventListener('mousemove', function (e) {
+      if (!card.readyForTilt) return;
+      card.pointerActive = true;
+      pointerTilt(card, e.clientX, e.clientY);
+    });
+    el.addEventListener('mouseleave', function () {
+      card.pointerActive = false;
+      card.needsSnap = true;
+    });
+
+    el.addEventListener('touchstart', function (e) {
+      if (!card.readyForTilt) return;
+      card.pointerActive = true;
+      var t = e.touches[0];
+      if (t) pointerTilt(card, t.clientX, t.clientY);
+    }, { passive: true });
+
+    el.addEventListener('touchmove', function (e) {
+      if (!card.readyForTilt) return;
+      var t = e.touches[0];
+      if (!t) return;
+      var rect = el.getBoundingClientRect();
+      var inside = t.clientX >= rect.left && t.clientX <= rect.right && t.clientY >= rect.top && t.clientY <= rect.bottom;
+      if (inside) {
+        pointerTilt(card, t.clientX, t.clientY);
+      } else {
+        card.pointerActive = false;
+        card.needsSnap = true;
+      }
+    }, { passive: true });
+
+    var release = function () { card.pointerActive = false; card.needsSnap = true; };
+    el.addEventListener('touchend', release);
+    el.addEventListener('touchcancel', release);
+  }
+
+  document.querySelectorAll(SELECTOR).forEach(attachCard);
+  if (cards.length) requestAnimationFrame(tick);
+})();
+</script>
+
+</body>
+</html>
