@@ -1,99 +1,368 @@
-const pet = document.getElementById('pet');
-const pupils = document.querySelectorAll('.pupil');
-const eyes = document.querySelectorAll('.eye');
+/* ==========================================================================
+   Screen Pet
+   - Runs from your cursor / finger when you chase it
+   - Gets cornered against the edges of the screen ("trapped")
+   - Can be picked up (drag) and thrown, and poked (click / tap)
+   While it is chased, trapped, held or poked it turns the darker blue
+   (--accent-dark in style.css).
+   ========================================================================== */
+(() => {
+    'use strict';
 
-let isDragging = false;
-let currentX;
-let currentY;
-let initialX;
-let initialY;
-let xOffset = 0;
-let yOffset = 0;
+    // Tweak the feel here
+    const CONFIG = {
+        fleeRadius: 120,            // px past the pet's edge where it notices you
+        fleeAccel: 2600,            // px/s², how hard it runs
+        damping: 2.6,               // friction, higher = stops sooner
+        maxSpeed: 2400,             // px/s, hard speed limit
+        bounce: 0.6,                // wall bounce after a throw (0 = none, 1 = perfect)
+        throwBoost: 1,              // multiplier on throw speed
+        trappedSpeed: 70,           // px/s: slower than this while pinned to a wall = trapped
+        trappedDelay: 0.12,         // s pinned before the trapped look kicks in
+        chasedLinger: 350,          // ms the chased look stays after you back off
+        pokeTime: 450,              // ms the poked look lasts
+        pokeKick: 220,              // px/s shove away from where you poked
+        wander: true,               // stroll around when nobody is bothering it
+        wanderEvery: [2500, 7000],  // ms between strolls
+        wanderSpeed: 110,           // px/s
+        blinkEvery: [2000, 6000],   // ms between blinks
+    };
 
-// --- Dragging Logic (Mouse & Touch) ---
-function dragStart(e) {
-    if (e.type === "touchstart") {
-        initialX = e.touches[0].clientX - xOffset;
-        initialY = e.touches[0].clientY - yOffset;
-    } else {
-        initialX = e.clientX - xOffset;
-        initialY = e.clientY - yOffset;
+    const pet = document.getElementById('pet');
+    const body = pet.querySelector('.body');
+    const eyes = Array.from(pet.querySelectorAll('.eye'));
+    const pupils = Array.from(pet.querySelectorAll('.pupil'));
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+
+    // --- State ---------------------------------------------------------------
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let size = pet.offsetWidth || 150;
+    let R = size / 2;
+
+    let x = W / 2, y = H / 2;           // pet centre
+    let vx = 0, vy = 0;                 // px/s
+
+    let sx = 1, sy = 1, dsx = 0, dsy = 0;   // squash & stretch springs
+    let rot = 0;
+    let breathAmp = 1;
+
+    const pointer = { x: 0, y: 0, active: false };
+    let held = false;
+    const grab = { id: null, x: 0, y: 0 };
+    let down = null;                    // where / when the current press started
+    let heldVx = 0, heldVy = 0;         // smoothed hand speed, used for throws
+
+    let chasedUntil = 0;
+    let pokedUntil = 0;
+    let pinnedFor = 0;
+    let trapped = false;
+
+    const fleeDir = { x: 1, y: 0 };     // last "away from the cursor" direction
+
+    let wanderTarget = null;
+    let nextWander = performance.now() + rand(...CONFIG.wanderEvery);
+
+    const look = pupils.map(() => ({ x: 0, y: 0 }));   // current pupil offsets
+
+    function measure() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        size = pet.offsetWidth || size;
+        R = size / 2;
+        x = clamp(x, R, Math.max(R, W - R));
+        y = clamp(y, R, Math.max(R, H - R));
     }
-    
-    if (e.target === pet || pet.contains(e.target)) {
-        isDragging = true;
+    window.addEventListener('resize', measure);
+    measure();
+
+    // --- Pointer tracking (mouse, pen and touch) -------------------------------
+    function setPointer(e) {
+        if (held && e.pointerId !== grab.id) return;    // ignore a second finger while holding
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
     }
-}
+    window.addEventListener('pointermove', setPointer, { passive: true });
+    window.addEventListener('pointerdown', setPointer, { passive: true });
 
-function dragEnd() {
-    initialX = currentX;
-    initialY = currentY;
-    isDragging = false;
-}
+    // A finger that lifts is no longer "chasing" anything
+    window.addEventListener('pointerup', (e) => {
+        if (e.pointerType !== 'mouse' && !held) pointer.active = false;
+    }, { passive: true });
 
-function drag(e) {
-    if (isDragging) {
+    // Cursor left the window
+    document.documentElement.addEventListener('mouseleave', () => {
+        if (!held) pointer.active = false;
+    });
+    window.addEventListener('blur', () => {
+        pointer.active = false;
+        if (held) endHold(null);
+    });
+
+    // --- Pick up / poke -----------------------------------------------------------
+    body.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();
-        
-        if (e.type === "touchmove") {
-            currentX = e.touches[0].clientX - initialX;
-            currentY = e.touches[0].clientY - initialY;
+
+        held = true;
+        grab.id = e.pointerId;
+        grab.x = e.clientX - x;
+        grab.y = e.clientY - y;
+        down = { x: e.clientX, y: e.clientY, t: performance.now() };
+
+        vx = vy = 0;
+        heldVx = heldVy = 0;
+        wanderTarget = null;
+        trapped = false;
+        pinnedFor = 0;
+
+        try { body.setPointerCapture(e.pointerId); } catch (_) { /* not fatal */ }
+    });
+
+    body.addEventListener('pointerup', (e) => endHold(e));
+    body.addEventListener('pointercancel', (e) => endHold(e));
+    body.addEventListener('lostpointercapture', (e) => endHold(e));
+    body.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    function endHold(e) {
+        if (!held) return;
+        if (e && e.pointerId !== grab.id) return;
+        held = false;
+
+        const isTap = e && e.type === 'pointerup' && down &&
+            Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8 &&
+            performance.now() - down.t < 350;
+
+        if (isTap) {
+            poke(e.clientX, e.clientY);
         } else {
-            currentX = e.clientX - initialX;
-            currentY = e.clientY - initialY;
+            // Throw it with whatever speed your hand had
+            const speed = Math.hypot(heldVx, heldVy);
+            if (speed > 40) {
+                const s = Math.min(CONFIG.maxSpeed, speed * CONFIG.throwBoost) / speed;
+                vx = heldVx * s;
+                vy = heldVy * s;
+            }
         }
 
-        xOffset = currentX;
-        yOffset = currentY;
-
-        setTranslate(currentX, currentY, pet);
+        if (e && e.pointerType !== 'mouse') pointer.active = false;
+        down = null;
     }
-}
 
-function setTranslate(xPos, yPos, el) {
-    el.style.transform = `translate3d(${xPos}px, ${yPos}px, 0)`;
-}
+    function poke(px, py) {
+        pokedUntil = performance.now() + CONFIG.pokeTime;
 
-// Event Listeners for Dragging
-window.addEventListener("touchstart", dragStart, { passive: false });
-window.addEventListener("touchend", dragEnd, { passive: false });
-window.addEventListener("touchmove", drag, { passive: false });
+        // Shoved away from the spot you poked, and squished along that direction
+        let dx = x - px, dy = y - py;
+        const d = Math.hypot(dx, dy) || 1;
+        dx /= d; dy /= d;
+        vx = dx * CONFIG.pokeKick;
+        vy = dy * CONFIG.pokeKick;
 
-window.addEventListener("mousedown", dragStart);
-window.addEventListener("mouseup", dragEnd);
-window.addEventListener("mousemove", drag);
+        const ax = Math.abs(dx), ay = Math.abs(dy);
+        sx = 1 - 0.26 * ax + 0.2 * ay;
+        sy = 1 - 0.26 * ay + 0.2 * ax;
+        dsx = dsy = 0;
+    }
 
+    // --- Simulation ---------------------------------------------------------------
+    function update(dt, now) {
+        let fleeing = false;
 
-// --- Eye Tracking Logic ---
-window.addEventListener('mousemove', (e) => {
-    pupils.forEach(pupil => {
-        const rect = pupil.getBoundingClientRect();
-        const pupilX = rect.left + rect.width / 2;
-        const pupilY = rect.top + rect.height / 2;
-        
-        const angle = Math.atan2(e.clientY - pupilY, e.clientX - pupilX);
-        const distance = Math.min(6, Math.hypot(e.clientX - pupilX, e.clientY - pupilY) / 15);
-        
-        const x = Math.cos(angle) * distance;
-        const y = Math.sin(angle) * distance;
-        
-        pupil.style.transform = `translate(${x}px, ${y}px)`;
-    });
-});
+        if (held) {
+            // Follow the hand, remembering how fast it moves so we can throw
+            const tx = clamp(pointer.x - grab.x, R, Math.max(R, W - R));
+            const ty = clamp(pointer.y - grab.y, R, Math.max(R, H - R));
+            const k = 1 - Math.exp(-dt * 14);
+            heldVx += ((tx - x) / dt - heldVx) * k;
+            heldVy += ((ty - y) / dt - heldVy) * k;
+            x = tx;
+            y = ty;
+            pinnedFor = 0;
+            trapped = false;
+            return;
+        }
 
+        let ax = 0, ay = 0;
 
-// --- Automatic Blinking Loop ---
-function randomBlink() {
-    setTimeout(() => {
-        eyes.forEach(eye => eye.classList.add('blink'));
-        
+        // Run from the cursor
+        if (pointer.active) {
+            let dx = x - pointer.x;
+            let dy = y - pointer.y;
+            let dist = Math.hypot(dx, dy);
+            if (dist < 1) {                         // cursor dead-centre: keep the last direction
+                dx = fleeDir.x; dy = fleeDir.y; dist = 1;
+            } else {
+                fleeDir.x = dx / dist; fleeDir.y = dy / dist;
+            }
+            const reach = R + CONFIG.fleeRadius;
+            if (dist < reach) {
+                const urgency = 0.35 + 0.65 * (1 - dist / reach);
+                ax = (dx / dist) * CONFIG.fleeAccel * urgency;
+                ay = (dy / dist) * CONFIG.fleeAccel * urgency;
+                fleeing = true;
+                chasedUntil = now + CONFIG.chasedLinger;
+                wanderTarget = null;
+            }
+        }
+
+        vx += ax * dt;
+        vy += ay * dt;
+
+        // Friction
+        const damp = Math.exp(-CONFIG.damping * dt);
+        vx *= damp;
+        vy *= damp;
+
+        // Stroll around when left alone
+        if (!fleeing && CONFIG.wander && !reduceMotion.matches) {
+            if (!wanderTarget && now > nextWander) {
+                wanderTarget = { x: rand(R, Math.max(R, W - R)), y: rand(R, Math.max(R, H - R)) };
+            }
+            if (wanderTarget) {
+                const dx = wanderTarget.x - x;
+                const dy = wanderTarget.y - y;
+                const d = Math.hypot(dx, dy);
+                if (d < 12) {
+                    wanderTarget = null;
+                    nextWander = now + rand(...CONFIG.wanderEvery);
+                } else {
+                    const speed = Math.min(CONFIG.wanderSpeed, d * 2);
+                    const k = 1 - Math.exp(-dt * 3);
+                    vx += ((dx / d) * speed - vx) * k;
+                    vy += ((dy / d) * speed - vy) * k;
+                }
+            }
+        }
+
+        const sp = Math.hypot(vx, vy);
+        if (sp > CONFIG.maxSpeed) {
+            vx *= CONFIG.maxSpeed / sp;
+            vy *= CONFIG.maxSpeed / sp;
+        }
+
+        // Move, and bounce / squash off the screen edges
+        const minX = R, maxX = Math.max(R, W - R);
+        const minY = R, maxY = Math.max(R, H - R);
+        let nx = x + vx * dt;
+        let ny = y + vy * dt;
+        const restitution = fleeing ? 0 : CONFIG.bounce;   // a pet running into a wall stops against it
+
+        if (nx < minX || nx > maxX) {
+            squashHit(Math.abs(vx), true);
+            nx = clamp(nx, minX, maxX);
+            vx = -vx * restitution;
+        }
+        if (ny < minY || ny > maxY) {
+            squashHit(Math.abs(vy), false);
+            ny = clamp(ny, minY, maxY);
+            vy = -vy * restitution;
+        }
+        x = nx;
+        y = ny;
+
+        // Trapped = being chased, pinned against an edge and going nowhere
+        const atWall = x <= minX + 0.5 || x >= maxX - 0.5 || y <= minY + 0.5 || y >= maxY - 0.5;
+        if (fleeing && atWall && Math.hypot(vx, vy) < CONFIG.trappedSpeed) {
+            pinnedFor += dt;
+        } else {
+            pinnedFor = 0;
+        }
+        trapped = pinnedFor > CONFIG.trappedDelay;
+    }
+
+    function squashHit(speed, horizontal) {
+        const amount = Math.min(0.32, speed / 2600);
+        if (horizontal) {
+            sx = Math.max(0.6, sx - amount);
+            sy = Math.min(1.4, sy + amount * 0.7);
+        } else {
+            sy = Math.max(0.6, sy - amount);
+            sx = Math.min(1.4, sx + amount * 0.7);
+        }
+    }
+
+    // --- Drawing --------------------------------------------------------------------
+    function render(dt, now) {
+        const poked = now < pokedUntil;
+        const chased = !held && now < chasedUntil;
+
+        // Read layout first, then write
+        const eyeRects = eyes.map((eye) => eye.getBoundingClientRect());
+
+        // Squash springs settle back to a circle
+        dsx += ((1 - sx) * 170 - dsx * 13) * dt;
+        dsy += ((1 - sy) * 170 - dsy * 13) * dt;
+        sx += dsx * dt;
+        sy += dsy * dt;
+
+        // Breathing (paused while held, like the original)
+        const wantBreath = held || reduceMotion.matches ? 0 : 1;
+        breathAmp += (wantBreath - breathAmp) * (1 - Math.exp(-dt * 8));
+        const breathe = 1 + 0.02 * (1 - Math.cos((now / 3000) * Math.PI * 2)) * breathAmp;
+
+        // Dangle when carried, lean a little when running
+        const rotTarget = held ? clamp(heldVx / 45, -24, 24) : clamp(vx / 90, -8, 8);
+        rot += (rotTarget - rot) * (1 - Math.exp(-dt * 10));
+
+        pet.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+        body.style.transform = `rotate(${rot.toFixed(2)}deg) scale(${(sx * breathe).toFixed(3)}, ${(sy * breathe).toFixed(3)})`;
+
+        pet.classList.toggle('is-held', held);
+        pet.classList.toggle('is-poked', poked);
+        pet.classList.toggle('is-chased', chased);
+        pet.classList.toggle('is-trapped', trapped);
+
+        // Eyes follow the cursor; with no cursor they look where the pet is heading
+        let target = null;
+        if (pointer.active) {
+            target = pointer;
+        } else if (Math.hypot(vx, vy) > 25) {
+            target = { x: x + vx * 4, y: y + vy * 4 };
+        }
+        const maxTravel = size * 0.04;
+        const ease = 1 - Math.exp(-dt * 25);
+
+        pupils.forEach((pupil, i) => {
+            const r = eyeRects[i];
+            let tx = 0, ty = 0;
+            if (target) {
+                const cx = r.left + r.width / 2;
+                const cy = r.top + r.height / 2;
+                const angle = Math.atan2(target.y - cy, target.x - cx);
+                const dist = Math.min(maxTravel, Math.hypot(target.x - cx, target.y - cy) / 15);
+                tx = Math.cos(angle) * dist;
+                ty = Math.sin(angle) * dist;
+            }
+            look[i].x += (tx - look[i].x) * ease;
+            look[i].y += (ty - look[i].y) * ease;
+            pupil.style.transform = `translate(${look[i].x.toFixed(2)}px, ${look[i].y.toFixed(2)}px)`;
+        });
+    }
+
+    let last = performance.now();
+    function frame(now) {
+        const dt = clamp((now - last) / 1000, 0.001, 1 / 20);
+        last = now;
+        update(dt, now);
+        render(dt, now);
+        requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    // --- Automatic blinking -----------------------------------------------------------
+    function randomBlink() {
         setTimeout(() => {
-            eyes.forEach(eye => eye.classList.remove('blink'));
-            randomBlink(); // Loop next random blink
-        }, 150);
-        
-    }, Math.random() * 4000 + 2000); // Blinks randomly every 2 to 6 seconds
-}
-
-// Start the blinking look on launch
-randomBlink();
+            eyes.forEach((eye) => eye.classList.add('blink'));
+            setTimeout(() => {
+                eyes.forEach((eye) => eye.classList.remove('blink'));
+                randomBlink();
+            }, 150);
+        }, rand(...CONFIG.blinkEvery));
+    }
+    randomBlink();
+})();
