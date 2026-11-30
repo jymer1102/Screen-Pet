@@ -199,19 +199,6 @@ p, h1, h2, h3, h4, h5, h6, li, blockquote {
 /* --------------------------------------------------------------------------
    Face
    -------------------------------------------------------------------------- */
-.cheek {
-    position: absolute;
-    top: 57%;
-    width: 17%;
-    height: 10%;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at center, rgba(255, 150, 185, 0.55), rgba(255, 150, 185, 0) 70%);
-    pointer-events: none;
-}
-
-.cheek.left  { left: 13%; }
-.cheek.right { right: 13%; }
-
 /* Eyes */
 .eye {
     position: relative;
@@ -290,6 +277,12 @@ p, h1, h2, h3, h4, h5, h6, li, blockquote {
     height: 11%;
     border-radius: 50%;
     background-color: var(--mouth-ink);
+}
+
+/* Dizzy after hitting a wall: full-size pupils (script.js runs them in circles) */
+#pet.is-dizzy .pupil {
+    width: var(--pupil);
+    height: var(--pupil);
 }
 
 /* Squeezed shut when poked */
