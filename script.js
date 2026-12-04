@@ -6,6 +6,12 @@
    - Wanders around aimlessly, and gets dizzy (spinning eyes) when it hits a wall hard
    While it is chased, trapped, held or poked it turns the darker blue
    (--accent-dark in style.css).
+
+   The same file also drives the desktop app (see /desktop). There the page is a
+   transparent overlay and the desktop preload script exposes `window.screenPetDesktop`:
+   it feeds in the real mouse position, tells the pet which rectangles (windows, menus,
+   the desktop selection box) it must bump into, and is told when the pet needs to be
+   clickable. On the website that object does not exist and none of this runs.
    ========================================================================== */
 (() => {
     'use strict';
@@ -37,6 +43,7 @@
     const eyes = Array.from(pet.querySelectorAll('.eye'));
     const pupils = Array.from(pet.querySelectorAll('.pupil'));
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const host = window.screenPetDesktop || null;      // only set inside the desktop app
 
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const rand = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -68,6 +75,12 @@
 
     const fleeDir = { x: 1, y: 0 };     // last "away from the cursor" direction
 
+    // Desktop app only: things the pet bumps into, and whether it is currently tucked away
+    let obstacles = [];                 // [{ x, y, w, h, sel? }] in overlay pixels
+    let hidden = false;                 // no room for it anywhere (e.g. a maximised window)
+    let touching = false;               // pushed against an obstacle during this frame
+    let interactive = false;            // last "pet is clickable" value sent to the desktop app
+
     // Aimless wandering: a heading that slowly curls around, plus a changing pace
     let wanderAngle = rand(0, Math.PI * 2);
     let wanderSpin = 0, wanderSpinTarget = 0;
@@ -88,28 +101,40 @@
     measure();
 
     // --- Pointer tracking (mouse, pen and touch) -------------------------------
+    // On the website the page sees the pointer itself. In the desktop app the overlay is
+    // click-through, so the desktop app reports the real cursor instead.
     function setPointer(e) {
         if (held && e.pointerId !== grab.id) return;    // ignore a second finger while holding
         pointer.x = e.clientX;
         pointer.y = e.clientY;
         pointer.active = true;
     }
-    window.addEventListener('pointermove', setPointer, { passive: true });
-    window.addEventListener('pointerdown', setPointer, { passive: true });
 
-    // A finger that lifts is no longer "chasing" anything
-    window.addEventListener('pointerup', (e) => {
-        if (e.pointerType !== 'mouse' && !held) pointer.active = false;
-    }, { passive: true });
+    if (host) {
+        host.onCursor((c) => {
+            pointer.x = c.x;
+            pointer.y = c.y;
+            pointer.active = c.active;
+        });
+        host.onObstacles((list) => setObstacles(list));
+    } else {
+        window.addEventListener('pointermove', setPointer, { passive: true });
+        window.addEventListener('pointerdown', setPointer, { passive: true });
 
-    // Cursor left the window
-    document.documentElement.addEventListener('mouseleave', () => {
-        if (!held) pointer.active = false;
-    });
-    window.addEventListener('blur', () => {
-        pointer.active = false;
-        if (held) endHold(null);
-    });
+        // A finger that lifts is no longer "chasing" anything
+        window.addEventListener('pointerup', (e) => {
+            if (e.pointerType !== 'mouse' && !held) pointer.active = false;
+        }, { passive: true });
+
+        // Cursor left the window
+        document.documentElement.addEventListener('mouseleave', () => {
+            if (!held) pointer.active = false;
+        });
+        window.addEventListener('blur', () => {
+            pointer.active = false;
+            if (held) endHold(null);
+        });
+    }
 
     // --- Pick up / poke -----------------------------------------------------------
     body.addEventListener('pointerdown', (e) => {
@@ -189,6 +214,7 @@
             heldVy += ((ty - y) / dt - heldVy) * k;
             x = tx;
             y = ty;
+            if (obstacles.length) bumpObstacles(null);   // cannot be dragged into a window
             pinnedFor = 0;
             trapped = false;
             return;
@@ -245,6 +271,19 @@
             if (x > W - R - margin)     px -= 1 - (W - R - x) / margin;
             if (y < R + margin)         py += 1 - (y - R) / margin;
             if (y > H - R - margin)     py -= 1 - (H - R - y) / margin;
+            // ...and away from windows, menus and the like, the same way
+            for (const o of obstacles) {
+                const dx = x - clamp(x, o.x, o.x + o.w);
+                const dy = y - clamp(y, o.y, o.y + o.h);
+                const d = Math.hypot(dx, dy);
+                if (d < 0.001) continue;
+                const gap = d - R;
+                if (gap < margin) {
+                    const k = 1 - Math.max(0, gap) / margin;
+                    px += (dx / d) * k;
+                    py += (dy / d) * k;
+                }
+            }
             const push = Math.hypot(px, py);
             if (push > 0.001) {
                 const want = Math.atan2(py, px);
@@ -264,41 +303,156 @@
             vy *= CONFIG.maxSpeed / sp;
         }
 
-        // Move, and bounce / squash off the screen edges
+        // Move, and bounce / squash off the screen edges (and off any obstacles)
         const minX = R, maxX = Math.max(R, W - R);
         const minY = R, maxY = Math.max(R, H - R);
-        let nx = x + vx * dt;
-        let ny = y + vy * dt;
         const restitution = fleeing ? 0 : CONFIG.bounce;   // a pet running into a wall stops against it
 
+        // With obstacles around, move in small steps so a fast pet cannot skip through a thin one
+        const steps = obstacles.length
+            ? clamp(Math.ceil(Math.hypot(vx, vy) * dt / (R * 0.5)), 1, 24)
+            : 1;
+        const sdt = dt / steps;
+
         let hitSpeed = 0;
-        if (nx < minX || nx > maxX) {
-            hitSpeed = Math.max(hitSpeed, Math.abs(vx));
-            squashHit(Math.abs(vx), true);
-            nx = clamp(nx, minX, maxX);
-            vx = -vx * restitution;
-        }
-        if (ny < minY || ny > maxY) {
-            hitSpeed = Math.max(hitSpeed, Math.abs(vy));
-            squashHit(Math.abs(vy), false);
-            ny = clamp(ny, minY, maxY);
-            vy = -vy * restitution;
+        touching = false;
+        for (let i = 0; i < steps; i++) {
+            let nx = x + vx * sdt;
+            let ny = y + vy * sdt;
+            if (nx < minX || nx > maxX) {
+                hitSpeed = Math.max(hitSpeed, Math.abs(vx));
+                squashHit(Math.abs(vx), true);
+                nx = clamp(nx, minX, maxX);
+                vx = -vx * restitution;
+            }
+            if (ny < minY || ny > maxY) {
+                hitSpeed = Math.max(hitSpeed, Math.abs(vy));
+                squashHit(Math.abs(vy), false);
+                ny = clamp(ny, minY, maxY);
+                vy = -vy * restitution;
+            }
+            x = nx;
+            y = ny;
+            if (obstacles.length) hitSpeed = Math.max(hitSpeed, bumpObstacles(restitution));
         }
         // Slammed into a wall: dizzy, eyes spin
         if (hitSpeed > CONFIG.dizzySpeed && !reduceMotion.matches) {
             dizzyUntil = now + CONFIG.dizzyTime;
         }
-        x = nx;
-        y = ny;
 
         // Trapped = being chased, pinned against an edge and going nowhere
-        const atWall = x <= minX + 0.5 || x >= maxX - 0.5 || y <= minY + 0.5 || y >= maxY - 0.5;
+        const atWall = touching || x <= minX + 0.5 || x >= maxX - 0.5 || y <= minY + 0.5 || y >= maxY - 0.5;
         if (fleeing && atWall && Math.hypot(vx, vy) < CONFIG.trappedSpeed) {
             pinnedFor += dt;
         } else {
             pinnedFor = 0;
         }
         trapped = pinnedFor > CONFIG.trappedDelay;
+    }
+
+    // --- Obstacles (desktop app, background mode) -----------------------------------
+    // Push the pet out of every rectangle it overlaps. With a `restitution` it also bounces
+    // (like the screen edges); with null it only moves the pet (used while it is held).
+    // Returns how fast it hit something, so a hard knock can make it dizzy.
+    function bumpObstacles(restitution) {
+        let hit = 0;
+        for (let pass = 0; pass < 3; pass++) {
+            let moved = false;
+            for (const o of obstacles) {
+                const dx = x - clamp(x, o.x, o.x + o.w);
+                const dy = y - clamp(y, o.y, o.y + o.h);
+                const d = Math.hypot(dx, dy);
+                if (d >= R) continue;
+
+                let nx, ny, push;
+                if (d > 0.001) {
+                    nx = dx / d; ny = dy / d; push = R - d;
+                } else {
+                    // Centre is inside the rectangle (a window moved onto it): leave by the nearest side
+                    const l = x - o.x, r = o.x + o.w - x, t = y - o.y, b = o.y + o.h - y;
+                    const m = Math.min(l, r, t, b);
+                    if (m === l)      { nx = -1; ny = 0; }
+                    else if (m === r) { nx = 1;  ny = 0; }
+                    else if (m === t) { nx = 0;  ny = -1; }
+                    else              { nx = 0;  ny = 1; }
+                    push = m + R;
+                }
+                x += nx * push;
+                y += ny * push;
+                moved = true;
+                touching = true;
+
+                if (restitution !== null) {
+                    const vn = vx * nx + vy * ny;           // negative = moving into the obstacle
+                    if (vn < 0) {
+                        hit = Math.max(hit, -vn);
+                        squashHit(-vn, Math.abs(nx) > Math.abs(ny));
+                        vx -= (1 + restitution) * vn * nx;
+                        vy -= (1 + restitution) * vn * ny;
+                    }
+                }
+            }
+            if (!moved) break;
+        }
+        // The screen edge always wins
+        x = clamp(x, R, Math.max(R, W - R));
+        y = clamp(y, R, Math.max(R, H - R));
+        return hit;
+    }
+
+    // Closest spot (to where the pet is now) with room for the whole pet, or null if there is none.
+    // `need` is the clearance wanted around the centre. The selection box is ignored: it is
+    // only there for a moment and should never make the pet vanish.
+    function findRoom(need) {
+        const solid = obstacles.filter((o) => !o.sel);
+        const free = (px, py) => {
+            for (const o of solid) {
+                const dx = px - clamp(px, o.x, o.x + o.w);
+                const dy = py - clamp(py, o.y, o.y + o.h);
+                if (dx * dx + dy * dy < need * need) return false;
+            }
+            return true;
+        };
+        const minX = R, maxX = Math.max(R, W - R);
+        const minY = R, maxY = Math.max(R, H - R);
+        const cx = clamp(x, minX, maxX), cy = clamp(y, minY, maxY);
+        if (free(cx, cy)) return { x: cx, y: cy };
+
+        const step = Math.max(24, Math.round(R / 2));
+        let best = null, bestD = Infinity;
+        for (let py = minY; py <= maxY + 0.5; py += step) {
+            for (let px = minX; px <= maxX + 0.5; px += step) {
+                const d = (px - cx) * (px - cx) + (py - cy) * (py - cy);
+                if (d < bestD && free(px, py)) { bestD = d; best = { x: px, y: py }; }
+            }
+        }
+        return best;
+    }
+
+    function setObstacles(list) {
+        obstacles = (Array.isArray(list) ? list : []).filter((o) =>
+            o && o.w > 0 && o.h > 0 && isFinite(o.x) && isFinite(o.y));
+
+        // Tuck the pet away when there is nowhere for it to be; bring it back to the nearest free spot
+        const spot = findRoom(hidden ? R + 12 : R);
+        if (!spot && !hidden) {
+            hidden = true;
+        } else if (spot && hidden) {
+            hidden = false;
+            x = spot.x; y = spot.y;
+            vx = vy = 0;
+        }
+    }
+
+    // The overlay ignores the mouse except while the cursor is on the pet (or it is held)
+    function syncInteractive() {
+        if (!host) return;
+        const want = !hidden && (held ||
+            (pointer.active && Math.hypot(pointer.x - x, pointer.y - y) <= R));
+        if (want !== interactive) {
+            interactive = want;
+            host.setInteractive(want);
+        }
     }
 
     function squashHit(speed, horizontal) {
@@ -344,6 +498,7 @@
         pet.classList.toggle('is-chased', chased);
         pet.classList.toggle('is-trapped', trapped);
         pet.classList.toggle('is-dizzy', dizzy);
+        pet.classList.toggle('is-away', hidden);
 
         // Eyes follow the cursor; with no cursor they look where the pet is heading
         let target = null;
@@ -384,6 +539,7 @@
         last = now;
         update(dt, now);
         render(dt, now);
+        syncInteractive();
         requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
