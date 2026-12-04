@@ -319,23 +319,24 @@ function boot() {
     function rebuildMenu() {
         if (!tray) return;
         const displays = screen.getAllDisplays();
+        const bg = settings.mode === 'background';
         const items = [
-            { label: 'Screen Pet', enabled: false },
+            { label: `Screen Pet  (${bg ? 'background' : 'foreground'} mode)`, enabled: false },
             { type: 'separator' },
             {
-                label: 'Background: bump into windows and menus',
+                label: 'Background mode: bump into windows and menus',
                 type: 'radio',
-                checked: settings.mode === 'background',
+                checked: bg,
                 click: () => setMode('background'),
             },
             {
-                label: 'Foreground: roam freely, even over full screen',
+                label: 'Foreground mode: roam freely, even over full screen',
                 type: 'radio',
-                checked: settings.mode === 'foreground',
+                checked: !bg,
                 click: () => setMode('foreground'),
             },
         ];
-        if (helperProblem && settings.mode === 'background') {
+        if (helperProblem && bg) {
             items.push({ label: 'Windows could not be detected, only screen edges', enabled: false });
         }
         items.push({ type: 'separator' });
@@ -358,15 +359,22 @@ function boot() {
         }
         items.push({ type: 'separator' });
         items.push({ label: 'Open website', click: () => shell.openExternal(SITE) });
-        items.push({ label: 'Quit', click: () => app.quit() });
+        items.push({ label: 'Quit Screen Pet', click: () => app.quit() });
         tray.setContextMenu(Menu.buildFromTemplate(items));
+        tray.setToolTip(`Screen Pet (${bg ? 'background' : 'foreground'} mode)`);
     }
 
     function createTray() {
         try {
             tray = new Tray(trayIcon());
-            tray.setToolTip('Screen Pet');
             rebuildMenu();
+            // Windows and Linux only open the menu on a right click; make a left click (or double click) open it too.
+            // (macOS already opens it on any click, and would show it twice.)
+            if (!isMac) {
+                const openMenu = () => { try { tray.popUpContextMenu(); } catch (_) { /* tray went away */ } };
+                tray.on('click', openMenu);
+                tray.on('double-click', openMenu);
+            }
         } catch (err) {
             log('no tray available:', err.message);   // e.g. a Linux desktop without tray support: use the CLI
         }
