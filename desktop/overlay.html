@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" class="pet-page desktop">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+    <title>Screen Pet Overlay</title>
+    <!-- Same look and same behaviour as the website: style.css and script.js are shared -->
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+    <div id="pet" role="img" aria-label="Screen Pet">
+        <div class="body">
+            <span class="ear left"></span>
+            <span class="ear right"></span>
+            <div class="shape"></div>
+            <div class="eye left">
+                <div class="pupil"></div>
+            </div>
+            <div class="eye right">
+                <div class="pupil"></div>
+            </div>
+            <span class="mouth"></span>
+        </div>
+    </div>
+
+    <script src="../script.js"></script>
+</body>
+</html>

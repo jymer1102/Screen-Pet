@@ -1,0 +1,14 @@
+/* Desktop overlay: the website's pet on a see-through background. */
+.pet-page.desktop,
+.pet-page.desktop body {
+    background: transparent;
+}
+
+/* Fades out when there is no room for it (e.g. a maximised window covers the desktop) */
+.desktop #pet {
+    transition: opacity 0.4s ease;
+}
+
+.desktop #pet.is-away {
+    opacity: 0;
+}
