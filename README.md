@@ -2,7 +2,7 @@
 
 # Screen Pet
 
-![README Banner](favicon.png)
+![README Banner](/icons/screen_pet_icon.png)
 
 ---
 
