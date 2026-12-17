@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-uses-fonts>
 <head>
 <meta charset="UTF-8">
 <!--
@@ -31,16 +31,21 @@
 <title>Page Not Found</title>
 <meta name="description" content="Page not found.">
 <meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="author" content="jymer1102">
+<!-- No canonical link on purpose: this page is served for every missing URL. -->
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<!-- Google Fonts is NOT loaded here any more. /consent.js adds it only if the visitor allows
+     external content (the <html data-uses-fonts> attribute opts this page in). Until then the
+     system fonts in the stacks below are used. -->
 
 <link rel="icon" type="image/png" href="/icons/screen_pet_icon.png">
 <link rel="apple-touch-icon" href="/icons/screen_pet_logo.png">
+<link rel="manifest" href="/site.webmanifest">
 
 <!-- Social cards (Open Graph / Twitter) all use favicon.png -->
 <meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
 <meta property="og:site_name" content="Screen Pet">
 <meta property="og:title" content="Page Not Found">
 <meta property="og:description" content="Page not found.">
@@ -53,6 +58,7 @@
 
 <!-- Accent color, background and custom cursors live here -->
 <link rel="stylesheet" href="/style.css">
+<script src="/consent.js" defer></script>
 
 <style>
 /* --------------------------------------------------------------------------
@@ -72,9 +78,9 @@
   --text-3: #6c6c75;
 
   /* Type */
-  --font-display: 'Space Grotesk', sans-serif;
-  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Layout */
   --radius-lg: 18px;
@@ -315,6 +321,33 @@ button:focus-visible {
 }
 
 /* --------------------------------------------------------------------------
+  Footer links (legal pages and cookie settings)
+  -------------------------------------------------------------------------- */
+.error-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 6px;
+  font-size: 0.85rem;
+}
+
+.error-footer a,
+.error-footer button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  text-decoration: none;
+}
+
+.error-footer a:hover,
+.error-footer button:hover {
+  color: var(--accent-bright);
+}
+
+/* --------------------------------------------------------------------------
   Entrance animation
   -------------------------------------------------------------------------- */
 @keyframes fade-up {
@@ -354,6 +387,13 @@ button:focus-visible {
     <p>The link you clicked might be broken, or the page may have been removed. Let's get you back to home.</p>
     <a href="https://screen-pet.jymer1102.com" class="submit-btn">Return to Home</a>
   </div>
+
+  <nav class="error-footer" aria-label="Footer">
+    <a href="/terms/">Terms of Use</a>
+    <a href="/privacy/">Privacy Policy</a>
+    <a href="/cookies/">Cookie Policy</a>
+    <button type="button" data-cc-open>Cookie settings</button>
+  </nav>
 
 </main>
 
