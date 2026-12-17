@@ -17,7 +17,7 @@ Key facts:
 
 - [README](https://github.com/jymer1102/Screen-Pet#readme): installation on Windows, macOS and Linux, tray menu, all commands, and known limits.
 - [Source code](https://github.com/jymer1102/Screen-Pet): the website, the desktop app and its tests.
-- [Issues](https://github.com/jymer1102/Screen-Pet/issues): report a bug or ask a question.
+- [Contact](https://jymer1102.com/connect): questions, bug reports and privacy requests.
 
 ## Legal
 
