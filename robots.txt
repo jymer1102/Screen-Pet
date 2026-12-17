@@ -1,0 +1,10 @@
+# Screen Pet: https://screen-pet.jymer1102.com
+# Everyone is welcome to crawl the website, including AI search and assistant crawlers.
+
+User-agent: *
+Allow: /
+# The desktop app's source files live in the same repository. They are not website pages.
+Disallow: /desktop/
+Disallow: /bin/
+
+Sitemap: https://screen-pet.jymer1102.com/sitemap.xml
