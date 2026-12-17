@@ -164,7 +164,7 @@
   </section>
 
   <section aria-labelledby="h-contact">
-    <h2 id="contact"><span id="h-contact">6. Contact</span></h2><p>Questions or requests about this page? Open an issue at <a href="https://github.com/jymer1102/Screen-Pet/issues" rel="noopener">github.com/jymer1102/Screen-Pet/issues</a> or contact <a href="https://github.com/jymer1102" rel="noopener">jymer1102</a> through GitHub. Issues are public, so please don&rsquo;t post personal details there. Ask for a private reply and one will be arranged.</p>
+    <h2 id="contact"><span id="h-contact">6. Contact</span></h2><p>For questions, privacy requests, or anything else about this page, please use my contact page at <a href="https://jymer1102.com/connect" rel="noopener">jymer1102.com/connect</a>. It is on a separate website, which has its own privacy practices.</p>
   </section>
 </main>
 
@@ -176,7 +176,11 @@
     <a href="/cookies/">Cookie Policy</a>
     <button type="button" class="link-btn" data-cc-open>Cookie settings</button>
   </nav>
-  <p>&copy; 2026 Screen Pet. Made by <a href="https://github.com/jymer1102" rel="noopener">jymer1102</a>. <a href="https://github.com/jymer1102/Screen-Pet" rel="noopener">Source on GitHub</a>.</p>
+  <p>&copy; <span data-year>2026</span> Screen Pet. Made by <a href="https://github.com/jymer1102" rel="noopener">jymer1102</a>. <a href="https://github.com/jymer1102/Screen-Pet" rel="noopener">Source on GitHub</a>.</p>
 </footer>
+<script>
+  // Keep the copyright year current (the printed 2026 is the fallback if JavaScript is off)
+  document.querySelectorAll('[data-year]').forEach(function (el) { el.textContent = new Date().getFullYear(); });
+</script>
 </body>
 </html>
