@@ -1,0 +1,419 @@
+/* ==========================================================================
+   Legal pages: /terms/, /privacy/ and /cookies/
+   Colors, cursors and the cookie dialogs come from /style.css.
+   Fonts: Space Grotesk / Inter / JetBrains Mono load only if the visitor allows
+   external content (see /consent.js); otherwise the system fonts below are used.
+   ========================================================================== */
+:root {
+    --font-display: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --gutter: clamp(18px, 2vw + 10px, 40px);
+    --measure: 760px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-padding-top: 24px;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg);
+    background-image:
+        radial-gradient(circle at 15% 0%, var(--accent-tint-1), transparent 40%),
+        radial-gradient(circle at 85% 20%, var(--accent-tint-2), transparent 35%);
+    background-attachment: fixed;
+    color: var(--text-1);
+    font-family: var(--font-body);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    overflow-wrap: break-word;
+}
+
+::selection {
+    background: var(--accent);
+    color: #0a0a0c;
+}
+
+a {
+    color: var(--accent-bright);
+    text-underline-offset: 3px;
+}
+
+a:hover {
+    color: #fff;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+.skip-link {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 200;
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #0a0a0c;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.skip-link:focus {
+    top: 12px;
+    color: #0a0a0c;
+}
+
+/* --------------------------------------------------------------------------
+   Header and footer
+   -------------------------------------------------------------------------- */
+.site-header,
+.site-footer {
+    width: 100%;
+    max-width: calc(var(--measure) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+}
+
+.site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-block: 22px 8px;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-1);
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+}
+
+.brand img {
+    border-radius: 8px;
+}
+
+.brand:hover {
+    color: var(--accent-bright);
+}
+
+.site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    font-size: 0.92rem;
+}
+
+.site-nav a,
+.site-footer a,
+.link-btn {
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--text-2);
+    text-decoration: none;
+}
+
+.site-nav a:hover,
+.site-footer a:hover,
+.link-btn:hover {
+    color: var(--accent-bright);
+}
+
+.site-nav a[aria-current="page"] {
+    color: var(--text-1);
+    box-shadow: inset 0 -2px 0 var(--accent);
+    border-radius: 0;
+}
+
+.link-btn {
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: url('cursor/pointer.cur'), pointer;
+}
+
+.site-footer {
+    margin-top: auto;
+    padding-block: 32px 40px;
+    border-top: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 0.88rem;
+}
+
+.site-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin: 0 -8px 10px;
+}
+
+.site-footer p {
+    margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Document
+   -------------------------------------------------------------------------- */
+.legal {
+    width: 100%;
+    max-width: calc(var(--measure) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: clamp(24px, 4vw, 56px) var(--gutter) clamp(40px, 6vw, 80px);
+}
+
+.eyebrow {
+    margin: 0 0 12px;
+    color: var(--accent-bright);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+}
+
+.eyebrow::before {
+    content: '// ';
+    color: var(--text-2);
+}
+
+.legal h1 {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--text-1);
+}
+
+.doc-meta {
+    margin: 0 0 28px;
+    color: var(--text-2);
+    font-size: 0.92rem;
+}
+
+.legal h2 {
+    margin: 2.4em 0 0.6em;
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.legal h3 {
+    margin: 1.6em 0 0.4em;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--accent-bright);
+}
+
+.legal p,
+.legal ul,
+.legal ol {
+    margin: 0 0 1em;
+    color: var(--text-2);
+}
+
+.legal strong {
+    color: var(--text-1);
+    font-weight: 600;
+}
+
+.legal ul,
+.legal ol {
+    padding-left: 1.4em;
+}
+
+.legal li {
+    margin-bottom: 0.4em;
+}
+
+.legal li::marker {
+    color: var(--accent);
+}
+
+.legal code {
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-1);
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    overflow-wrap: anywhere;
+}
+
+/* Summary box and table of contents */
+.callout,
+.toc {
+    margin: 0 0 32px;
+    padding: 20px 24px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, var(--bg-card-from), var(--bg-card-to));
+}
+
+.callout {
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+    box-shadow: 0 0 24px var(--accent-tint-1);
+}
+
+.callout h2,
+.toc h2 {
+    margin: 0 0 10px;
+    font-size: 1.05rem;
+}
+
+.callout ul {
+    margin-bottom: 0;
+}
+
+.toc ol {
+    margin: 0;
+    columns: 2 240px;
+    column-gap: 32px;
+}
+
+.toc li {
+    break-inside: avoid;
+    margin-bottom: 0.25em;
+}
+
+.toc a {
+    text-decoration: none;
+}
+
+.toc a:hover {
+    text-decoration: underline;
+}
+
+/* Tables scroll sideways on small screens instead of squeezing */
+.table-wrap {
+    margin: 0 0 1.4em;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.table-wrap:focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 2px;
+}
+
+.legal table {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+}
+
+.legal th,
+.legal td {
+    padding: 12px 14px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-2);
+}
+
+.legal th {
+    color: var(--text-1);
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.03);
+    white-space: nowrap;
+}
+
+.legal tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.legal td strong {
+    display: block;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 20px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+    border-radius: var(--radius-md);
+    background: linear-gradient(160deg, var(--bg-card-from), var(--bg-card-to));
+    color: var(--text-1);
+    font: inherit;
+    font-weight: 600;
+    cursor: url('cursor/pointer.cur'), pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.btn:hover {
+    border-color: var(--accent-bright);
+    color: var(--accent-bright);
+}
+
+/* Keep the last lines readable while the cookie banner is open */
+html:has(#cc-banner[open]) body {
+    padding-bottom: 260px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+@media print {
+    body {
+        background: #fff;
+        color: #000;
+    }
+
+    .site-nav,
+    .skip-link,
+    .toc,
+    .link-btn,
+    .btn,
+    .cc-banner,
+    .cc-modal {
+        display: none !important;
+    }
+
+    .legal p,
+    .legal ul,
+    .legal ol,
+    .legal td,
+    .legal th,
+    .legal h1,
+    .legal h2,
+    .legal strong {
+        color: #000;
+    }
+
+    a {
+        color: #000;
+    }
+}
