@@ -2,49 +2,118 @@
 <html lang="en" class="pet-page">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Screen Pet</title>
-    <meta name="description" content="A fun, interactive virtual companion that lives directly inside your browser window.">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Screen Pet: a playful virtual pet for your browser and desktop</title>
+    <meta name="description" content="Screen Pet is a free virtual pet for your browser or desktop. Chase it, poke it, pick it up and throw it. Runs on Windows, macOS and Linux.">
+    <link rel="canonical" href="https://screen-pet.jymer1102.com/">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="author" content="jymer1102">
+    <meta name="theme-color" content="#0a0a0c">
+    <meta name="color-scheme" content="dark">
 
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Screen Pet">
+    <meta name="application-name" content="Screen Pet">
 
     <link rel="apple-touch-icon" href="/icons/screen_pet_logo.png">
     <link rel="icon" type="image/png" href="/icons/screen_pet_icon.png">
+    <link rel="manifest" href="/site.webmanifest">
 
-    <!-- Social cards (Open Graph / Twitter) all use favicon.png -->
+    <!-- Social cards (Open Graph / Twitter) -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Screen Pet">
-    <meta property="og:title" content="Screen Pet">
-    <meta property="og:description" content="A fun, interactive virtual companion that lives directly inside your browser window.">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="Screen Pet: a playful virtual pet for your browser and desktop">
+    <meta property="og:description" content="A free virtual pet for your browser or desktop. Chase it, poke it, pick it up and throw it.">
     <meta property="og:url" content="https://screen-pet.jymer1102.com/">
     <meta property="og:image" content="https://screen-pet.jymer1102.com/icons/screen_pet_logo.png">
+    <meta property="og:image:width" content="476">
+    <meta property="og:image:height" content="476">
+    <meta property="og:image:alt" content="The Screen Pet logo: a smiling blue blob with two ears">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Screen Pet">
-    <meta name="twitter:description" content="A fun, interactive virtual companion that lives directly inside your browser window.">
+    <meta name="twitter:title" content="Screen Pet: a playful virtual pet for your browser and desktop">
+    <meta name="twitter:description" content="A free virtual pet for your browser or desktop. Chase it, poke it, pick it up and throw it.">
     <meta name="twitter:image" content="https://screen-pet.jymer1102.com/icons/screen_pet_logo.png">
+    <meta name="twitter:image:alt" content="The Screen Pet logo: a smiling blue blob with two ears">
 
-    <link rel="stylesheet" href="style.css">
+    <!-- Structured data: tells search engines what the site and the app are -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://screen-pet.jymer1102.com/#website",
+          "url": "https://screen-pet.jymer1102.com/",
+          "name": "Screen Pet",
+          "description": "A free, playful virtual pet that lives in your browser or on your desktop.",
+          "inLanguage": "en",
+          "publisher": { "@id": "https://screen-pet.jymer1102.com/#author" }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://screen-pet.jymer1102.com/#app",
+          "name": "Screen Pet",
+          "url": "https://screen-pet.jymer1102.com/",
+          "image": "https://screen-pet.jymer1102.com/icons/screen_pet_logo.png",
+          "description": "A virtual pet you can chase, poke, pick up and throw. Use it in your browser, or install the desktop version for Windows, macOS and Linux.",
+          "applicationCategory": "EntertainmentApplication",
+          "operatingSystem": "Web browser, Windows, macOS, Linux",
+          "isAccessibleForFree": true,
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "codeRepository": "https://github.com/jymer1102/Screen-Pet",
+          "author": { "@id": "https://screen-pet.jymer1102.com/#author" }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://screen-pet.jymer1102.com/#author",
+          "name": "jymer1102",
+          "url": "https://github.com/jymer1102"
+        }
+      ]
+    }
+    </script>
+
+    <link rel="stylesheet" href="/style.css">
+    <script src="/consent.js" defer></script>
 </head>
 <body>
 
-    <!-- #pet is the moving anchor; .body is the thing you can poke, chase and pick up.
-         .shape is the visible blob; ears and mouth are just decoration on it. -->
-    <div id="pet" role="img" aria-label="Screen Pet">
-        <div class="body">
-            <span class="ear left"></span>
-            <span class="ear right"></span>
-            <div class="shape"></div>
-            <div class="eye left">
-                <div class="pupil"></div>
+    <main>
+        <h1 class="sr-only">Screen Pet</h1>
+        <p class="sr-only">A playful virtual pet that lives in your browser window. Move your mouse or finger toward it and it runs away. Pick it up and throw it, or poke it. You can also install Screen Pet on your desktop for Windows, macOS or Linux.</p>
+
+        <!-- #pet is the moving anchor; .body is the thing you can poke, chase and pick up.
+             .shape is the visible blob; ears and mouth are just decoration on it. -->
+        <div id="pet" role="img" aria-label="Screen Pet">
+            <div class="body">
+                <span class="ear left"></span>
+                <span class="ear right"></span>
+                <div class="shape"></div>
+                <div class="eye left">
+                    <div class="pupil"></div>
+                </div>
+                <div class="eye right">
+                    <div class="pupil"></div>
+                </div>
+                <span class="mouth"></span>
             </div>
-            <div class="eye right">
-                <div class="pupil"></div>
-            </div>
-            <span class="mouth"></span>
         </div>
-    </div>
+    </main>
+
+    <noscript>
+        <p class="sr-only">Screen Pet needs JavaScript to run.</p>
+    </noscript>
+
+    <footer class="home-footer">
+        <a href="/terms/">Terms of Use</a>
+        <a href="/privacy/">Privacy Policy</a>
+        <a href="/cookies/">Cookie Policy</a>
+        <button type="button" data-cc-open>Cookie settings</button>
+        <a href="https://github.com/jymer1102/Screen-Pet" rel="noopener">GitHub</a>
+    </footer>
 
     <script src="script.js"></script>
 </body>
