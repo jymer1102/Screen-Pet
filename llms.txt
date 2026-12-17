@@ -1,0 +1,31 @@
+# Screen Pet
+
+> Screen Pet is a free, playful virtual pet. It lives inside your browser window on the website, or on your desktop (Windows, macOS and Linux) through a small app installed with one terminal command. You can chase it (it runs away), pick it up and throw it, and poke it. It is a hobby project by an independent developer, jymer1102, with no accounts, ads or analytics.
+
+Key facts:
+- Website: https://screen-pet.jymer1102.com/
+- The website is plain HTML, CSS and JavaScript, hosted on GitHub Pages. The pet's behaviour is driven by one script that the desktop app reuses.
+- The desktop app is an Electron app. It needs Node.js 18 or newer and installs with `npm install -g https://github.com/jymer1102/Screen-Pet/tarball/main`, then runs with `screen-pet`.
+- The desktop pet can run in background mode (bumps into windows, menus and the taskbar) or foreground mode (roams over everything, even full-screen windows).
+- Screen Pet sets no cookies and has no analytics. It saves one item in local storage: the visitor's cookie choice.
+
+## Website
+
+- [Screen Pet](https://screen-pet.jymer1102.com/): the pet itself. Open it in a browser and try to catch it.
+
+## Install and use the desktop app
+
+- [README](https://github.com/jymer1102/Screen-Pet#readme): installation on Windows, macOS and Linux, tray menu, all commands, and known limits.
+- [Source code](https://github.com/jymer1102/Screen-Pet): the website, the desktop app and its tests.
+- [Issues](https://github.com/jymer1102/Screen-Pet/issues): report a bug or ask a question.
+
+## Legal
+
+- [Terms of Use](https://screen-pet.jymer1102.com/terms/): rules for using the website and app.
+- [Privacy Policy](https://screen-pet.jymer1102.com/privacy/): what data is involved, and which services (GitHub Pages, Cloudflare, Northwest Registered Agent, optional Google Fonts) are used.
+- [Cookie Policy](https://screen-pet.jymer1102.com/cookies/): the one local-storage item the site uses.
+
+## Optional
+
+- [Sitemap](https://screen-pet.jymer1102.com/sitemap.xml)
+- [Security contact](https://screen-pet.jymer1102.com/.well-known/security.txt)
