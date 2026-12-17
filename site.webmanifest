@@ -1,0 +1,28 @@
+{
+  "name": "Screen Pet",
+  "short_name": "Screen Pet",
+  "description": "A free, playful virtual pet that lives in your browser or on your desktop.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
+  "lang": "en",
+  "categories": ["entertainment", "games"],
+  "icons": [
+    {
+      "src": "/icons/screen_pet_icon.png",
+      "sizes": "476x476",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/screen_pet_logo.png",
+      "sizes": "476x476",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
